@@ -34,12 +34,13 @@ class BuildOptionGroupsPluginSpec extends AbstractIntegTest {
     headers.every { out.contains(it) }
     headers.collect { out.indexOf(it) } == headers.collect { out.indexOf(it) }.sort()
     // Each option under its group header.
-    out.indexOf("buildinfra.spotless ") in (out.indexOf(headers[0])..out.indexOf(headers[1]))
-    out.indexOf("buildinfra.spotless.gradleScripts") in (out.indexOf(headers[1])..out.indexOf(headers[2]))
+    out.indexOf("buildinfra.googleJavaFormat ") in (out.indexOf(headers[0])..out.indexOf(headers[1]))
+    out.indexOf("buildinfra.forbiddenApis.dir") in (out.indexOf(headers[1])..out.indexOf(headers[2]))
     out.indexOf("tests.htmlReports") in (out.indexOf(headers[2])..out.indexOf(headers[3]))
     out.indexOf("tests.jvms") in (out.indexOf(headers[3])..out.indexOf(headers[4]))
     out.indexOf("tests.seed") in (out.indexOf(headers[4])..out.indexOf(headers[5]))
     out.indexOf("task.times ") in (out.indexOf(headers[5])..out.indexOf(headers[6]))
+    out.indexOf("buildinfra.spotless.gradleScripts") in (out.indexOf(headers[5])..out.indexOf(headers[6]))
     out.indexOf("myproject.option") > out.indexOf(headers[6])
   }
 }

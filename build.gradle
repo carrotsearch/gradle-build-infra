@@ -20,16 +20,17 @@ project.ext.websiteAddress = "https://github.com/carrotsearch/gradle-build-infra
 project.ext.vcsAddress = "git@github.com:carrotsearch/gradle-build-infra.git"
 
 dependencies {
-  api(libs.spotless.plugin) {
-    exclude module: "groovy-xml"
-  }
+  api(libs.groovyfmt.plugin)
   api(libs.forbiddenapis.plugin)
   api(libs.benmanes.versions.plugin)
   api(libs.version.catalog.update.plugin)
   api(libs.buildoptions.plugin)
   api(libs.dependencychecks.plugin)
 
+  compileOnly(libs.google.java.format)
+
   implementation(libs.jackson.databind)
+  implementation(libs.jgit)
   implementation(libs.carrotsearch.procfork)
 
   testImplementation libs.junit.jupiter

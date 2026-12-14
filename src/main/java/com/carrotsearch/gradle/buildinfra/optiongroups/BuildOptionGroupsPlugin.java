@@ -48,7 +48,13 @@ public class BuildOptionGroupsPlugin extends AbstractPlugin {
                                 .map(BuildInfraPlugin.SubPlugin::optionName)
                                 .toArray(String[]::new)));
 
-                    optionGroups.group("Build-infra plugin options", "buildinfra\\.[^.]+\\..+");
+                    // Deprecated options have their own group, below.
+                    optionGroups.group(
+                        "Build-infra plugin options",
+                        "(?!("
+                            + explicitList(
+                                DeprecatedBuildOptions.RENAMES.keySet().toArray(String[]::new))
+                            + ")$)buildinfra\\.[^.]+\\..+");
 
                     optionGroups.group(
                         "Test reports and output",

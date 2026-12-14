@@ -8,10 +8,14 @@ googleJavaFormat = "1.35.0"
 carrotsearch-procfork = "com.carrotsearch:procfork:1.0.6"
 buildoptions-plugin = "com.carrotsearch.gradle.opts:com.carrotsearch.gradle.opts.gradle.plugin:0.2.3"
 dependencychecks-plugin = "com.carrotsearch.gradle.dependencychecks:com.carrotsearch.gradle.dependencychecks.gradle.plugin:0.2.4"
-spotless-plugin = "com.diffplug.spotless:spotless-plugin-gradle:8.12.0"
+# Compile-time only: the formatter (in the version of the project's choice) runs in a worker process.
+google-java-format = { module = "com.google.googlejavaformat:google-java-format", version.ref = "googleJavaFormat" }
+groovyfmt-plugin = "io.github.costajohnt.groovyfmt:io.github.costajohnt.groovyfmt.gradle.plugin:0.32.0"
 forbiddenapis-plugin = "de.thetaphi:forbiddenapis:3.11"
 benmanes-versions-plugin = "io.github.ben-manes.versions.settings:io.github.ben-manes.versions.settings.gradle.plugin:0.67.0"
 version-catalog-update-plugin = "nl.littlerobots.version-catalog-update:nl.littlerobots.version-catalog-update.gradle.plugin:1.1.2"
+# Diffs of formatting changes.
+jgit = "org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r"
 jackson-databind = "com.fasterxml.jackson.core:jackson-databind:2.23.0"
 assertj = "org.assertj:assertj-core:3.27.7"
 # A simple http server for tests.

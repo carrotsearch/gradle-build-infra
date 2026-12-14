@@ -19,7 +19,9 @@ public final class DeprecatedBuildOptions {
     renames.put("tests.slowestTests.minTime", "buildinfra.slowestTests.minTime");
     renames.put("tests.slowestSuites", "buildinfra.slowestTests.suites");
     renames.put("tests.slowestSuites.minTime", "buildinfra.slowestTests.suites.minTime");
-    renames.put("buildinfra.spotlessGradleGroovyScripts", "buildinfra.spotless.gradleScripts");
+    renames.put("buildinfra.spotless", "buildinfra.googleJavaFormat");
+    renames.put("buildinfra.spotlessGradleGroovyScripts", "buildinfra.groovyfmt");
+    renames.put("buildinfra.spotless.gradleScripts", "buildinfra.groovyfmt");
     renames.put("forbiddenApisDir", "buildinfra.forbiddenApis.dir");
     renames.put("check.gradlewrapper.consistency", "buildinfra.gradleWrapper.consistency");
     RENAMES =

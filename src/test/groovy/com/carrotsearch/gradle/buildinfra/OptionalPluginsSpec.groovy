@@ -15,7 +15,8 @@ class OptionalPluginsSpec extends AbstractIntegTest {
       }
     """)
     file("build-options.properties", """
-      buildinfra.spotless=false
+      buildinfra.googleJavaFormat=false
+      buildinfra.groovyfmt=false
       buildinfra.testing=false
       buildinfra.failedTests=false
     """)
@@ -30,7 +31,8 @@ class OptionalPluginsSpec extends AbstractIntegTest {
 
     then:
     tasks.task(":tasks").outcome == TaskOutcome.SUCCESS
-    !tasks.output.contains("spotlessCheck")
+    !tasks.output.contains("checkGoogleJavaFormat")
+    !tasks.output.contains("groovyfmtCheck")
     !tasks.output.contains("randomizationInfo")
     tasks.output.contains("forbiddenApisMain")
     tasks.output.contains("updateVersions")
@@ -40,14 +42,15 @@ class OptionalPluginsSpec extends AbstractIntegTest {
 
     then:
     containsLines(options.output, "Build-infra plugins (enable/disable)")
-    options.output =~ /buildinfra\.spotless\s+= false/
+    options.output =~ /buildinfra\.googleJavaFormat\s+= false/
     options.output =~ /buildinfra\.forbiddenApis\s+= true/
 
     when: "the command line overrides the properties file"
-    def enabled = gradleRunnerWithCi(false, "tasks", "--all", "-Pbuildinfra.spotless=true").build()
+    def enabled = gradleRunnerWithCi(false, "tasks", "--all", "-Pbuildinfra.googleJavaFormat=true", "-Pbuildinfra.groovyfmt=true").build()
 
     then:
-    enabled.output.contains("spotlessCheck")
+    enabled.output.contains("checkGoogleJavaFormat")
+    enabled.output.contains("groovyfmtCheck")
   }
 
   def "task times are on by default for CI builds only"() {
@@ -76,5 +79,21 @@ class OptionalPluginsSpec extends AbstractIntegTest {
 
     then:
     containsLines(result.output, "Build option 'task.times' has been renamed to 'buildinfra.taskTimes'.")
+
+    when:
+    file("build-options.properties", "buildinfra.spotless=false")
+    def spotless = gradleRunnerWithCi(false, "noop").buildAndFail()
+
+    then:
+    containsLines(spotless.output,
+        "Build option 'buildinfra.spotless' has been renamed to 'buildinfra.googleJavaFormat'.")
+
+    when:
+    file("build-options.properties", "buildinfra.spotless.gradleScripts=false")
+    def gradleScripts = gradleRunnerWithCi(false, "noop").buildAndFail()
+
+    then:
+    containsLines(gradleScripts.output,
+        "Build option 'buildinfra.spotless.gradleScripts' has been renamed to 'buildinfra.groovyfmt'.")
   }
 }

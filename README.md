@@ -35,7 +35,7 @@ the ```CI``` environment variable is set). A plugin's own options use the same p
 
 ```
 # build-options.properties
-buildinfra.spotless=false
+buildinfra.googleJavaFormat=false
 buildinfra.dependencyChecks=false
 ```
 ```shell
@@ -47,7 +47,8 @@ buildinfra.dependencyChecks=false
 | ```buildinfra.gitInfo``` | ```GitInfoPlugin``` |
 | ```buildinfra.reproducibleBuilds``` | ```ApplyReproducibleBuildsPlugin``` |
 | ```buildinfra.forbiddenApis``` | ```ApplyForbiddenApisPlugin``` |
-| ```buildinfra.spotless``` | ```ApplySpotlessFormattingPlugin``` |
+| ```buildinfra.googleJavaFormat``` | ```ApplyGoogleJavaFormatPlugin``` |
+| ```buildinfra.groovyfmt``` | ```ApplyGroovyfmtPlugin``` |
 | ```buildinfra.javaDefaults``` | ```ApplySaneJavaDefaultsPlugin``` |
 | ```buildinfra.testing``` | ```TestingEnvPlugin``` |
 | ```buildinfra.testsSummary``` | ```ShowTestsSummaryAtEndPlugin``` |
@@ -59,8 +60,8 @@ buildinfra.dependencyChecks=false
 
 The switches only affect what the umbrella plugin applies automatically: a sub-plugin applied
 by class from a build script is always active. Build scripts that configure a sub-plugin's
-extension directly (for example a ```spotless { ... }``` block) should guard it with
-```plugins.withId('com.diffplug.spotless') { ... }``` if the plugin may be switched off. Build options, option groups, the ```tidy```
+extension directly (for example a ```googleJavaFormat { ... }``` block) should guard it with
+```plugins.withType(ApplyGoogleJavaFormatPlugin) { ... }``` if the plugin may be switched off. Build options, option groups, the ```tidy```
 task and the gradle wrapper check are always applied. Options that were renamed to follow this
 convention fail the build if the old name is still used (the message names the replacement);
 see [MIGRATION.md](MIGRATION.md).
@@ -257,13 +258,58 @@ file.
 
 Hooks up to the ```check``` task to verify code compliance.
 
-Plugin: ```com.carrotsearch.gradle.buildinfra.spotless.ApplySpotlessFormattingPlugin```
+Plugin: ```com.carrotsearch.gradle.buildinfra.googlejavaformat.ApplyGoogleJavaFormatPlugin```
 --
 
-Sets up (spotless)[https://github.com/diffplug/spotless] to reformat Java and other files
-when ```tidy``` task is run. Hooks up to the ```check``` task to verify code compliance.
+Formats Java sources of all Java projects with
+[google-java-format](https://github.com/google/google-java-format) when the ```tidy``` task is run
+(```applyGoogleJavaFormat```) and hooks up to the ```check``` task to verify code compliance
+(```checkGoogleJavaFormat```). Imports are reordered, unused imports are removed and wildcard
+imports fail the build. Line endings are left as they are. A failing check displays a diff
+of the required changes (colorized, unless the ```CI``` environment variable is set).
 
-Google Java Formatter is used.
+The formatter's version is the ```googleJavaFormat``` version declared in ```libs.versions.toml```.
+It is resolved from the project's repositories (```googleJavaFormat``` configuration) and runs in a
+worker process, so no ```--add-exports``` JVM options are needed for the gradle daemon.
+
+All source sets are covered, except for source folders under the build directory. If
+```gradle/spotless/license-header.txt``` exists in the root project (and isn't blank), each source
+file must start with it: a leading block comment is replaced, javadoc is left alone. Each
+project can change these defaults:
+
+```groovy
+googleJavaFormat {
+  licenseHeaderFile = rootProject.file("gradle/license-header-examples.txt")
+  exclude "src/main/templates/**"   // relative to the project directory
+}
+```
+
+Both tasks are of type ```GoogleJavaFormatTask```, which can be used to format other sets of
+Java sources.
+
+Plugin: ```com.carrotsearch.gradle.buildinfra.groovyfmt.ApplyGroovyfmtPlugin```
+--
+
+Formats and lints gradle scripts with [groovyfmt](https://github.com/costajohnt/groovyfmt):
+```*.gradle``` files in the directory of each project and anything under the root
+project's ```gradle/``` folder. Other groovy sources are not touched.
+
+* ```tidy``` fixes those lint violations that can be fixed automatically (```groovyfmtLintFix```,
+  fails if any remain) and reformats the scripts (```groovyfmtFormat```),
+* ```check``` verifies formatting (```groovyfmtCheck```) and reports lint violations
+  (```groovyfmtLint```).
+
+Scripts are indented with two spaces unless the root project has a ```.groovyfmt.toml```
+(or ```groovyfmt.toml```) file, in which case that file
+[configures](https://github.com/costajohnt/groovyfmt/blob/main/docs/configuration.md)
+formatting, lint rules and exclusions. The ```groovyfmt { }``` extension of the root project
+(version, a local binary, extra arguments, paths) remains available.
+
+groovyfmt is a native binary: it is downloaded from the project's GitHub releases on first use
+and cached under gradle's user home (```groovyfmt/```). Set ```GITHUB_TOKEN``` on shared CI
+machines to avoid GitHub's anonymous rate limits. On platforms with no binary (anything other
+than Linux and macOS on x86_64 or arm64 and Windows on x86_64) these tasks are skipped with a
+warning.
 
 Plugin: ```com.carrotsearch.gradle.buildinfra.dependencychecks.DependencyChecksPlugin```
 --
@@ -326,7 +372,7 @@ of a successful build (no summary is printed if any task failed). For example:
 Summary of task execution times (top-20, >100ms, aggregated by unique name, possibly running in parallel):
     1m 12s  test
        12s  compileJava
-     300ms  spotlessJavaCheck
+     300ms  checkGoogleJavaFormat
 ```
 
 Build options:
