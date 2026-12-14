@@ -5,13 +5,14 @@ import com.carrotsearch.gradle.buildinfra.buildoptions.BuildOptionsPlugin;
 import com.carrotsearch.gradle.buildinfra.dependencychecks.DependencyChecksPlugin;
 import com.carrotsearch.gradle.buildinfra.forbiddenapis.ApplyForbiddenApisPlugin;
 import com.carrotsearch.gradle.buildinfra.gitinfo.GitInfoPlugin;
+import com.carrotsearch.gradle.buildinfra.googlejavaformat.ApplyGoogleJavaFormatPlugin;
 import com.carrotsearch.gradle.buildinfra.gradlewrapper.GradleConsistentWithWrapperPlugin;
+import com.carrotsearch.gradle.buildinfra.groovyfmt.ApplyGroovyfmtPlugin;
 import com.carrotsearch.gradle.buildinfra.javadefaults.ApplySaneJavaDefaultsPlugin;
 import com.carrotsearch.gradle.buildinfra.misc.ApplyRegisterCommonTasksPlugin;
 import com.carrotsearch.gradle.buildinfra.misc.ApplyVersionsTomlCleanupsPlugin;
 import com.carrotsearch.gradle.buildinfra.optiongroups.BuildOptionGroupsPlugin;
 import com.carrotsearch.gradle.buildinfra.reproduciblebuilds.ApplyReproducibleBuildsPlugin;
-import com.carrotsearch.gradle.buildinfra.spotless.ApplySpotlessFormattingPlugin;
 import com.carrotsearch.gradle.buildinfra.tasktimes.MeasureTaskTimesPlugin;
 import com.carrotsearch.gradle.buildinfra.testing.ShowFailedTestsAtEndPlugin;
 import com.carrotsearch.gradle.buildinfra.testing.ShowSlowestTestsAtEndPlugin;
@@ -53,11 +54,16 @@ public class BuildInfraPlugin extends AbstractPlugin {
         "forbidden-apis checks.",
         Scope.ALL_PROJECTS,
         ApplyForbiddenApisPlugin.class),
-    SPOTLESS(
-        "spotless",
-        "Spotless formatting of Java sources and gradle scripts.",
+    GOOGLE_JAVA_FORMAT(
+        "googleJavaFormat",
+        "google-java-format formatting of Java sources.",
         Scope.ALL_PROJECTS,
-        ApplySpotlessFormattingPlugin.class),
+        ApplyGoogleJavaFormatPlugin.class),
+    GROOVYFMT(
+        "groovyfmt",
+        "groovyfmt formatting and linting of gradle scripts.",
+        Scope.ROOT,
+        ApplyGroovyfmtPlugin.class),
     JAVA_DEFAULTS(
         "javaDefaults",
         "Java compilation defaults (minJava, UTF-8).",
@@ -139,6 +145,7 @@ public class BuildInfraPlugin extends AbstractPlugin {
     var buildOptions = rootProject.getExtensions().getByType(BuildOptionsExtension.class);
     failIfDeprecatedOptionUsed(buildOptions, "task.times");
     failIfDeprecatedOptionUsed(buildOptions, "tests.slowestTests");
+    failIfDeprecatedOptionUsed(buildOptions, "buildinfra.spotless");
 
     EnumSet<SubPlugin> enabled = EnumSet.noneOf(SubPlugin.class);
     for (SubPlugin plugin : SubPlugin.values()) {

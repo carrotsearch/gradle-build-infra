@@ -3,6 +3,53 @@ Migration notes
 
 Notes for builds using ```com.carrotsearch.gradle.buildinfra``` when upgrading between versions.
 
+0.0.28
+--
+
+### Spotless is gone
+
+The plugin no longer applies (or depends on) [spotless](https://github.com/diffplug/spotless).
+```tidy``` and ```check``` work as before but the tasks underneath are different.
+
+| Before | Now |
+|---|---|
+| ```spotlessJavaApply```, ```spotlessApply``` | ```applyGoogleJavaFormat``` |
+| ```spotlessJavaCheck```, ```spotlessCheck``` | ```checkGoogleJavaFormat``` |
+| ```spotlessGradleGroovyApply``` | ```groovyfmtLintFix```, ```groovyfmtFormat``` (root project only) |
+| ```spotlessGradleGroovyCheck``` | ```groovyfmtCheck```, ```groovyfmtLint``` (root project only) |
+| ```buildinfra.spotless``` | ```buildinfra.googleJavaFormat``` |
+| ```buildinfra.spotless.gradleScripts```, ```buildinfra.spotlessGradleGroovyScripts``` | ```buildinfra.groovyfmt``` |
+
+The old option names fail the build with a message naming the replacement.
+
+**Java sources** are formatted with google-java-format directly (same version source:
+```googleJavaFormat``` in ```libs.versions.toml```; same settings, existing sources should not
+change). What to update:
+
+* ```spotless { java { ... } }``` blocks no longer work. A different license header or exclusions
+  go to the ```googleJavaFormat { licenseHeaderFile = ...; exclude "..." }``` extension
+  (the default header is still ```gradle/spotless/license-header.txt```). Source folders under
+  the build directory are excluded by default.
+* A license header is no longer forced over javadoc comments preceding ```package```
+  (only a leading non-javadoc block comment is replaced), and a blank header file means
+  no header. Spotless header tokens (```$YEAR```) are not supported.
+* Custom spotless formats and steps have no replacement here. Apply the spotless plugin
+  directly if you need them, or register a ```GoogleJavaFormatTask``` for additional Java sources.
+* The project needs a repository google-java-format can be resolved from (as before).
+
+**Gradle scripts** are formatted with [groovyfmt](https://github.com/costajohnt/groovyfmt)
+instead of greclipse. What to expect:
+
+* The same files are covered and the indent is still two spaces; details of the formatting
+  differ, so run ```tidy``` once after the upgrade.
+* ```check``` now also lints gradle scripts (```groovyfmtLint```). Violations ```tidy``` can't fix
+  have to be corrected by hand or the rule switched off in ```.groovyfmt.toml```. Once that file
+  exists in the root project, it has to set the indent as well (```indent = 2```).
+* groovyfmt is a native binary downloaded from GitHub releases on first use (cached in
+  gradle's user home). CI may need ```GITHUB_TOKEN``` to avoid rate limits; offline builds need a
+  warm cache or ```groovyfmt { binary = ... }```. On platforms without a binary the tasks are
+  skipped with a warning.
+
 0.0.27
 --
 
@@ -26,7 +73,7 @@ unchanged. The ```tests.*``` options of the testing plugin (```tests.seed```, ``
 | ```tests.slowestTests.minTime``` | ```buildinfra.slowestTests.minTime``` |
 | ```tests.slowestSuites``` | ```buildinfra.slowestTests.suites``` |
 | ```tests.slowestSuites.minTime``` | ```buildinfra.slowestTests.suites.minTime``` |
-| ```buildinfra.spotlessGradleGroovyScripts``` | ```buildinfra.spotless.gradleScripts``` |
+| ```buildinfra.spotlessGradleGroovyScripts``` | ```buildinfra.spotless.gradleScripts``` (see 0.0.28) |
 | ```forbiddenApisDir``` | ```buildinfra.forbiddenApis.dir``` |
 | ```check.gradlewrapper.consistency``` | ```buildinfra.gradleWrapper.consistency``` |
 
