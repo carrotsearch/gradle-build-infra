@@ -20,6 +20,7 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import org.gradle.api.Project;
+import org.gradle.api.logging.LogLevel;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Provider;
 
@@ -104,6 +105,11 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
         .withType(GroovyfmtTask.class)
         .configureEach(
             task -> {
+              // groovyfmt lists files (and violations) on stdout, summaries go to stderr, where
+              // gradle also reports the failure. Keep it all on one stream, so that these lists
+              // are not displayed out of order (or far from the failure) in merged CI logs.
+              task.getLogging().captureStandardOutput(LogLevel.ERROR);
+
               // With no paths, groovyfmt would process the entire project tree.
               Provider<Boolean> hasScripts = gradleScripts.map(paths -> !paths.isEmpty());
               task.onlyIf("there are gradle scripts to process", t -> hasScripts.get());
