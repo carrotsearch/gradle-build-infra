@@ -33,6 +33,8 @@ change). What to update:
 * A license header is no longer forced over javadoc comments preceding ```package```
   (only a leading non-javadoc block comment is replaced), and a blank header file means
   no header. Spotless header tokens (```$YEAR```) are not supported.
+* Wildcard imports fail the build. Replace them with explicit imports or set
+  ```googleJavaFormat { allowWildcardImports = true }``` (also a property of ```GoogleJavaFormatTask```).
 * Custom spotless formats and steps have no replacement here. Apply the spotless plugin
   directly if you need them, or register a ```GoogleJavaFormatTask``` for additional Java sources.
 * The project needs a repository google-java-format can be resolved from (as before).

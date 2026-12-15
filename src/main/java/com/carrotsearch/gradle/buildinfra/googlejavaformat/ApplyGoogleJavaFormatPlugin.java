@@ -48,6 +48,8 @@ public class ApplyGoogleJavaFormatPlugin extends AbstractPlugin {
             .getExtensions()
             .create(GoogleJavaFormatExtension.NAME, GoogleJavaFormatExtension.class);
 
+    ext.getAllowWildcardImports().convention(false);
+
     var defaultLicenseHeader =
         project.getRootProject().getLayout().getProjectDirectory().file(DEFAULT_LICENSE_HEADER);
     if (defaultLicenseHeader.getAsFile().exists()) {
@@ -113,6 +115,7 @@ public class ApplyGoogleJavaFormatPlugin extends AbstractPlugin {
             task.getSourceFiles().from(sourceFiles);
             task.getFormatterClasspath().from(formatterClasspath);
             task.getLicenseHeaderFile().convention(ext.getLicenseHeaderFile());
+            task.getAllowWildcardImports().convention(ext.getAllowWildcardImports());
             task.getFormatterVersion().set(gjfVersion);
             task.getFileStateCache().set(fileStates);
             task.getColorizedOutput().set(colorizedOutput);

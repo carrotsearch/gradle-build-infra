@@ -146,4 +146,32 @@ class ApplyGoogleJavaFormatPluginSpec extends AbstractIntegTest {
     tidy.output.contains("Foo.java: replace wildcard imports with explicit imports")
     tidy.output.contains("src/main/java/com/example/Broken.java: ")
   }
+
+  def "wildcard imports can be allowed"() {
+    given:
+    fixture()
+    buildFile("""
+      plugins {
+        id 'java'
+        id 'com.carrotsearch.gradle.buildinfra'
+      }
+
+      repositories {
+        mavenCentral()
+      }
+
+      googleJavaFormat {
+        allowWildcardImports = true
+      }
+    """)
+    def source = FORMATTED.replace("java.util.List", "java.util.*")
+    def foo = javaFile("Foo", source)
+
+    when:
+    def check = gradleRunner("check").build()
+
+    then:
+    check.task(":checkGoogleJavaFormat").outcome == TaskOutcome.SUCCESS
+    foo.getText("UTF-8") == source
+  }
 }

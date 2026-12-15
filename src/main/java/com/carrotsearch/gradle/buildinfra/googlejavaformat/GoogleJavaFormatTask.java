@@ -85,6 +85,10 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
   @PathSensitive(PathSensitivity.NONE)
   public abstract RegularFileProperty getLicenseHeaderFile();
 
+  /** If true, wildcard imports are accepted. Otherwise (the default) they fail the task. */
+  @Input
+  public abstract Property<Boolean> getAllowWildcardImports();
+
   /** If true, sources are only verified and the task fails if any of them would change. */
   @Input
   public abstract Property<Boolean> getCheckOnly();
@@ -117,6 +121,7 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
   public GoogleJavaFormatTask(ProjectLayout layout) {
     this.projectDir = layout.getProjectDirectory().getAsFile().toPath();
     getCheckOnly().convention(false);
+    getAllowWildcardImports().convention(false);
     getColorizedOutput().convention(true);
     getOutputLimit().convention(1024 * 1024 * 2);
     getReportFile().convention(layout.getBuildDirectory().file("gjf/" + getName() + ".txt"));
@@ -135,7 +140,12 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
             .toList();
 
     String licenseHeader = readLicenseHeader();
-    String stateKey = getFormatterVersion().get() + ", header: " + licenseHeader.hashCode();
+    boolean allowWildcardImports = getAllowWildcardImports().get();
+    String stateKey =
+        getFormatterVersion().get()
+            + ", header: "
+            + licenseHeader.hashCode()
+            + (allowWildcardImports ? ", wildcard imports allowed" : "");
 
     var fileStates = readFileStates(stateKey);
     sourceFiles = removeKnownFormatted(fileStates, sourceFiles);
@@ -148,7 +158,7 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
             sourceFiles.size());
 
     if (!sourceFiles.isEmpty()) {
-      processSources(sourceFiles, checkOnly, licenseHeader);
+      processSources(sourceFiles, checkOnly, licenseHeader, allowWildcardImports);
 
       for (File file : sourceFiles) {
         fileStates.put(relativePath(file.getPath()), FileState.of(file.toPath()));
@@ -160,7 +170,8 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
     Files.writeString(getReportFile().get().getAsFile().toPath(), String.join("\n", processed));
   }
 
-  private void processSources(List<File> sourceFiles, boolean checkOnly, String licenseHeader)
+  private void processSources(
+      List<File> sourceFiles, boolean checkOnly, String licenseHeader, boolean allowWildcardImports)
       throws IOException {
     WorkQueue workQueue =
         getWorkerExecutor()
@@ -189,6 +200,7 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
             params.getSourceFiles().setFrom(batch);
             params.getCheckOnly().set(checkOnly);
             params.getLicenseHeader().set(licenseHeader);
+            params.getAllowWildcardImports().set(allowWildcardImports);
             params.getResultFile().set(resultFile);
           });
     }

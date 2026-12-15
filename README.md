@@ -265,7 +265,7 @@ Formats Java sources of all Java projects with
 [google-java-format](https://github.com/google/google-java-format) when the ```tidy``` task is run
 (```applyGoogleJavaFormat```) and hooks up to the ```check``` task to verify code compliance
 (```checkGoogleJavaFormat```). Imports are reordered, unused imports are removed and wildcard
-imports fail the build. Line endings are left as they are. A failing check displays a diff
+imports fail the build (unless allowed, see below). Line endings are left as they are. A failing check displays a diff
 of the required changes (colorized, unless the ```CI``` environment variable is set).
 
 The formatter's version is the ```googleJavaFormat``` version declared in ```libs.versions.toml```.
@@ -281,11 +281,12 @@ project can change these defaults:
 googleJavaFormat {
   licenseHeaderFile = rootProject.file("gradle/license-header-examples.txt")
   exclude "src/main/templates/**"   // relative to the project directory
+  allowWildcardImports = true       // default: false
 }
 ```
 
 Both tasks are of type ```GoogleJavaFormatTask```, which can be used to format other sets of
-Java sources.
+Java sources (it has its own ```allowWildcardImports``` property).
 
 Plugin: ```com.carrotsearch.gradle.buildinfra.groovyfmt.ApplyGroovyfmtPlugin```
 --

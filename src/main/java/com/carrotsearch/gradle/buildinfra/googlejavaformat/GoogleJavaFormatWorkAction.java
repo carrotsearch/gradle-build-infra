@@ -47,6 +47,8 @@ public abstract class GoogleJavaFormatWorkAction
     /** Empty if there is no license header. */
     Property<String> getLicenseHeader();
 
+    Property<Boolean> getAllowWildcardImports();
+
     RegularFileProperty getResultFile();
   }
 
@@ -55,6 +57,7 @@ public abstract class GoogleJavaFormatWorkAction
     var params = getParameters();
     boolean checkOnly = params.getCheckOnly().get();
     String licenseHeader = params.getLicenseHeader().get();
+    boolean allowWildcardImports = params.getAllowWildcardImports().get();
 
     Formatter formatter =
         new Formatter(
@@ -71,7 +74,7 @@ public abstract class GoogleJavaFormatWorkAction
           String raw = Files.readString(path);
           boolean crlf = raw.contains("\r\n");
           String input = raw.replace("\r\n", "\n").replace("\r", "");
-          String output = format(formatter, input, licenseHeader);
+          String output = format(formatter, input, licenseHeader, allowWildcardImports);
 
           // Line endings are left as they are (they may be a matter of git configuration).
           if (!input.equals(output)) {
@@ -98,16 +101,18 @@ public abstract class GoogleJavaFormatWorkAction
     out.write(bytes);
   }
 
-  static String format(Formatter formatter, String input, String licenseHeader)
+  static String format(
+      Formatter formatter, String input, String licenseHeader, boolean allowWildcardImports)
       throws FormatterException {
     if (!input.isEmpty() && !input.endsWith("\n")) {
       input = input + "\n";
     }
 
     Matcher matcher = WILDCARD_IMPORT.matcher(input);
-    if (matcher.find()) {
+    if (!allowWildcardImports && matcher.find()) {
       throw new IllegalArgumentException(
-          "replace wildcard imports with explicit imports (this can't be fixed automatically): "
+          "replace wildcard imports with explicit imports (this can't be fixed automatically;"
+              + " googleJavaFormat { allowWildcardImports = true } accepts them): "
               + matcher.group());
     }
 
