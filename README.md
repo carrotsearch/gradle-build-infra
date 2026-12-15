@@ -306,6 +306,9 @@ Scripts are indented with two spaces unless the root project has a ```.groovyfmt
 formatting, lint rules and exclusions. The ```groovyfmt { }``` extension of the root project
 (version, a local binary, extra arguments, paths) remains available.
 
+These tasks print nothing if there is nothing to report; the output of a failed task (the
+list of files or violations) is displayed right above the failure.
+
 groovyfmt is a native binary: it is downloaded from the project's GitHub releases on first use
 and cached under gradle's user home (```groovyfmt/```). Set ```GITHUB_TOKEN``` on shared CI
 machines to avoid GitHub's anonymous rate limits. On platforms with no binary (anything other

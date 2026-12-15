@@ -20,9 +20,9 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 import javax.inject.Inject;
 import org.gradle.api.Project;
-import org.gradle.api.logging.LogLevel;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.TaskContainer;
 
 /**
  * Formatting and linting of gradle scripts using <a
@@ -59,6 +59,33 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
     project.getPlugins().apply("lifecycle-base");
     project.getPlugins().apply(GroovyfmtPlugin.class);
 
+    // Replace these tasks with their quiet variants: nothing is printed if there is nothing to
+    // report and the output of a failed run is displayed in one piece (groovyfmt lists files
+    // on stdout and prints summaries to stderr, which end up far apart in CI logs). The
+    // replacements keep the plugin's configuration applied to all tasks of this type.
+    var tasks = project.getTasks();
+    replaceWithQuietTask(
+        tasks,
+        "groovyfmtFormat",
+        "format",
+        "formatting",
+        "Formats gradle scripts in place with groovyfmt.");
+    replaceWithQuietTask(
+        tasks,
+        "groovyfmtCheck",
+        "check",
+        "verification",
+        "Lists gradle scripts that groovyfmt would reformat and fails if there are any.");
+    replaceWithQuietTask(
+        tasks,
+        "groovyfmtLint",
+        "lint",
+        "verification",
+        "Reports groovyfmt lint violations in gradle scripts and fails if there are any.");
+    for (String name : List.of("groovyfmtCheck", "groovyfmtLint")) {
+      tasks.named(name).configure(task -> task.mustRunAfter("groovyfmtFormat"));
+    }
+
     var ext = project.getExtensions().getByType(GroovyfmtExtension.class);
 
     // Only gradle scripts are covered, not everything groovyfmt would find in the project tree.
@@ -73,11 +100,10 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
 
     // Add a task applying automatic corrections to those lint violations that can
     // be corrected. The task fails if any violations remain.
-    var tasks = project.getTasks();
     var lintFixTask =
         tasks.register(
             TASK_LINT_FIX,
-            GroovyfmtTask.class,
+            QuietGroovyfmtTask.class,
             task -> {
               task.setGroup("formatting");
               task.setDescription(
@@ -105,11 +131,6 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
         .withType(GroovyfmtTask.class)
         .configureEach(
             task -> {
-              // groovyfmt lists files (and violations) on stdout, summaries go to stderr, where
-              // gradle also reports the failure. Keep it all on one stream, so that these lists
-              // are not displayed out of order (or far from the failure) in merged CI logs.
-              task.getLogging().captureStandardOutput(LogLevel.ERROR);
-
               // With no paths, groovyfmt would process the entire project tree.
               Provider<Boolean> hasScripts = gradleScripts.map(paths -> !paths.isEmpty());
               task.onlyIf("there are gradle scripts to process", t -> hasScripts.get());
@@ -130,6 +151,15 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
                     });
               }
             });
+  }
+
+  private static void replaceWithQuietTask(
+      TaskContainer tasks, String name, String mode, String group, String description) {
+    // The replaced task must not be realized (and it isn't: it has just been registered).
+    var replacement = tasks.replace(name, QuietGroovyfmtTask.class);
+    replacement.setGroup(group);
+    replacement.setDescription(description);
+    replacement.getMode().set(mode);
   }
 
   /**

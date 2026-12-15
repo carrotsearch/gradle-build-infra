@@ -40,6 +40,7 @@ class ApplyGroovyfmtPluginSpec extends AbstractIntegTest {
     then:
     check.task(":groovyfmtCheck").outcome == TaskOutcome.FAILED
     check.output.contains("build.gradle")
+    check.output.contains("would reformat 1 of 3 files")
     !check.output.contains("Foo.groovy")
 
     when:
@@ -49,6 +50,10 @@ class ApplyGroovyfmtPluginSpec extends AbstractIntegTest {
     tidy.task(":groovyfmtLintFix").outcome == TaskOutcome.SUCCESS
     tidy.task(":groovyfmtFormat").outcome == TaskOutcome.SUCCESS
     tidy.task(":groovyfmtCheck").outcome == TaskOutcome.SUCCESS
+    tidy.output.contains("reformatted 1 of 3 files")
+    // Nothing is printed if there is nothing to report.
+    !tidy.output.contains("would reformat")
+    !tidy.output.contains("0 violations")
     new File(testProjectDir, "sub/build.gradle").getText("UTF-8") == "plugins {\n  id 'base'\n}\n"
     groovySource.getText("UTF-8") == groovySourceText
   }
