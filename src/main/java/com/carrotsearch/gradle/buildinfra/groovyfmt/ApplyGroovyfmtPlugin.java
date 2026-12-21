@@ -129,28 +129,27 @@ public class ApplyGroovyfmtPlugin extends AbstractPlugin {
 
     tasks
         .withType(GroovyfmtTask.class)
-        .configureEach(
-            task -> {
-              // With no paths, groovyfmt would process the entire project tree.
-              Provider<Boolean> hasScripts = gradleScripts.map(paths -> !paths.isEmpty());
-              task.onlyIf("there are gradle scripts to process", t -> hasScripts.get());
+        .configureEach(task -> {
+          // With no paths, groovyfmt would process the entire project tree.
+          Provider<Boolean> hasScripts = gradleScripts.map(paths -> !paths.isEmpty());
+          task.onlyIf("there are gradle scripts to process", t -> hasScripts.get());
 
-              if (!supportedPlatform) {
-                task.onlyIf(
-                    "groovyfmt is available for this platform",
-                    t -> {
-                      t.getLogger()
-                          .warn(
-                              "WARNING: groovyfmt is not available for this platform ({}, {}),"
-                                  + " skipping gradle script formatting task {}. CI checks"
-                                  + " may not pass if you have formatting differences.",
-                              osName,
-                              osArch,
-                              t.getPath());
-                      return false;
-                    });
-              }
-            });
+          if (!supportedPlatform) {
+            task.onlyIf(
+                "groovyfmt is available for this platform",
+                t -> {
+                  t.getLogger()
+                      .warn(
+                          "WARNING: groovyfmt is not available for this platform ({}, {}),"
+                              + " skipping gradle script formatting task {}. CI checks"
+                              + " may not pass if you have formatting differences.",
+                          osName,
+                          osArch,
+                          t.getPath());
+                  return false;
+                });
+          }
+        });
   }
 
   private static void replaceWithQuietTask(

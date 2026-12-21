@@ -33,17 +33,16 @@ public abstract class GitInfoValueSource
         var out = new BufferedOutputStream(baos)) {
       var result =
           getExecOps()
-              .exec(
-                  spec -> {
-                    spec.setStandardOutput(out);
-                    spec.setErrorOutput(out);
-                    spec.setIgnoreExitValue(true);
+              .exec(spec -> {
+                spec.setStandardOutput(out);
+                spec.setErrorOutput(out);
+                spec.setIgnoreExitValue(true);
 
-                    spec.setWorkingDir(
-                        getParameters().getRootProjectDir().getAsFile().get().getAbsolutePath());
-                    spec.setExecutable(Os.isFamily(Os.FAMILY_WINDOWS) ? "git.exe" : "git");
-                    spec.args("status", "--porcelain=v2", "--branch");
-                  });
+                spec.setWorkingDir(
+                    getParameters().getRootProjectDir().getAsFile().get().getAbsolutePath());
+                spec.setExecutable(Os.isFamily(Os.FAMILY_WINDOWS) ? "git.exe" : "git");
+                spec.args("status", "--porcelain=v2", "--branch");
+              });
       out.flush();
 
       // Just assume it's UTF-8. I don't know if this can break anyhow.

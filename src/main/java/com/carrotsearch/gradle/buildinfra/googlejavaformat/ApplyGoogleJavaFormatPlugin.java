@@ -71,14 +71,12 @@ public class ApplyGoogleJavaFormatPlugin extends AbstractPlugin {
                 conf -> {
                   conf.setDescription("google-java-format and its dependencies.");
                   conf.setCanBeConsumed(false);
-                  conf.defaultDependencies(
-                      deps ->
-                          deps.add(
-                              project
-                                  .getDependencies()
-                                  .create(
-                                      "com.google.googlejavaformat:google-java-format:"
-                                          + gjfVersion)));
+                  conf.defaultDependencies(deps ->
+                      deps.add(
+                          project
+                              .getDependencies()
+                              .create(
+                                  "com.google.googlejavaformat:google-java-format:" + gjfVersion)));
                 });
 
     var sourceFiles = project.files(project.provider(() -> collectJavaSources(project, ext)));
@@ -110,16 +108,15 @@ public class ApplyGoogleJavaFormatPlugin extends AbstractPlugin {
             });
 
     for (var t : List.of(applyTask, checkTask)) {
-      t.configure(
-          task -> {
-            task.getSourceFiles().from(sourceFiles);
-            task.getFormatterClasspath().from(formatterClasspath);
-            task.getLicenseHeaderFile().convention(ext.getLicenseHeaderFile());
-            task.getAllowWildcardImports().convention(ext.getAllowWildcardImports());
-            task.getFormatterVersion().set(gjfVersion);
-            task.getFileStateCache().set(fileStates);
-            task.getColorizedOutput().set(colorizedOutput);
-          });
+      t.configure(task -> {
+        task.getSourceFiles().from(sourceFiles);
+        task.getFormatterClasspath().from(formatterClasspath);
+        task.getLicenseHeaderFile().convention(ext.getLicenseHeaderFile());
+        task.getAllowWildcardImports().convention(ext.getAllowWildcardImports());
+        task.getFormatterVersion().set(gjfVersion);
+        task.getFileStateCache().set(fileStates);
+        task.getColorizedOutput().set(colorizedOutput);
+      });
     }
 
     tasks.withType(JavaCompile.class).configureEach(task -> task.mustRunAfter(applyTask));

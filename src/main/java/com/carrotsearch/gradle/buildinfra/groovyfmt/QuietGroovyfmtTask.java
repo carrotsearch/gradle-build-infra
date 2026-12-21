@@ -43,12 +43,11 @@ public abstract class QuietGroovyfmtTask extends GroovyfmtTask {
       public ExecResult exec(Action<? super ExecSpec> action) {
         var output = new ByteArrayOutputStream();
         ExecResult result =
-            delegate.exec(
-                spec -> {
-                  action.execute(spec);
-                  spec.setStandardOutput(output);
-                  spec.setErrorOutput(output);
-                });
+            delegate.exec(spec -> {
+              action.execute(spec);
+              spec.setStandardOutput(output);
+              spec.setErrorOutput(output);
+            });
         report(output.toString(StandardCharsets.UTF_8), result.getExitValue() == 0);
         return result;
       }

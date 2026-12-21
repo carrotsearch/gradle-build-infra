@@ -54,68 +54,65 @@ public class ShowFailedTestsAtEndPlugin extends AbstractPlugin {
               project
                   .getTasks()
                   .withType(Test.class)
-                  .configureEach(
-                      task -> {
-                        task.usesService(service);
-                        String taskPath = task.getPath();
+                  .configureEach(task -> {
+                    task.usesService(service);
+                    String taskPath = task.getPath();
 
-                        var reproduceLine =
-                            task.getExtensions().getByType(ReproduceLineExtension.class);
-                        File outputsDir =
-                            task.getExtensions()
-                                .getByType(TestOutputsExtension.class)
-                                .getOutputsDir()
-                                .get()
-                                .getAsFile();
+                    var reproduceLine =
+                        task.getExtensions().getByType(ReproduceLineExtension.class);
+                    File outputsDir =
+                        task.getExtensions()
+                            .getByType(TestOutputsExtension.class)
+                            .getOutputsDir()
+                            .get()
+                            .getAsFile();
 
-                        task.addTestListener(
-                            new TestListener() {
-                              @Override
-                              public void beforeSuite(TestDescriptor suite) {}
+                    task.addTestListener(
+                        new TestListener() {
+                          @Override
+                          public void beforeSuite(TestDescriptor suite) {}
 
-                              @Override
-                              public void afterSuite(TestDescriptor suite, TestResult result) {
-                                // Failures outside of tests (initialization, before/after hooks).
-                                if (TestNames.isClassSuite(suite)
-                                    && result.getExceptions() != null
-                                    && !result.getExceptions().isEmpty()) {
-                                  service
-                                      .get()
-                                      .addFailedTest(
-                                          new Entry(
-                                              suite.getClassName(),
-                                              taskPath,
-                                              reproduceLine.getGradleReproLine(suite),
-                                              outputFile(outputsDir, suite)));
-                                }
+                          @Override
+                          public void afterSuite(TestDescriptor suite, TestResult result) {
+                            // Failures outside of tests (initialization, before/after hooks).
+                            if (TestNames.isClassSuite(suite)
+                                && result.getExceptions() != null
+                                && !result.getExceptions().isEmpty()) {
+                              service
+                                  .get()
+                                  .addFailedTest(
+                                      new Entry(
+                                          suite.getClassName(),
+                                          taskPath,
+                                          reproduceLine.getGradleReproLine(suite),
+                                          outputFile(outputsDir, suite)));
+                            }
+                          }
+
+                          @Override
+                          public void beforeTest(TestDescriptor testDescriptor) {}
+
+                          @Override
+                          public void afterTest(TestDescriptor test, TestResult result) {
+                            if (result.getResultType() == TestResult.ResultType.FAILURE) {
+                              String name = TestNames.displayName(test);
+                              if (test.getClassName() != null) {
+                                name = test.getClassName() + "." + name;
                               }
-
-                              @Override
-                              public void beforeTest(TestDescriptor testDescriptor) {}
-
-                              @Override
-                              public void afterTest(TestDescriptor test, TestResult result) {
-                                if (result.getResultType() == TestResult.ResultType.FAILURE) {
-                                  String name = TestNames.displayName(test);
-                                  if (test.getClassName() != null) {
-                                    name = test.getClassName() + "." + name;
-                                  }
-                                  service
-                                      .get()
-                                      .addFailedTest(
-                                          new Entry(
-                                              name,
-                                              taskPath,
-                                              reproduceLine.getGradleReproLine(test),
-                                              outputFile(
-                                                  outputsDir,
-                                                  test.getParent() != null
-                                                      ? test.getParent()
-                                                      : test)));
-                                }
-                              }
-                            });
-                      });
+                              service
+                                  .get()
+                                  .addFailedTest(
+                                      new Entry(
+                                          name,
+                                          taskPath,
+                                          reproduceLine.getGradleReproLine(test),
+                                          outputFile(
+                                              outputsDir,
+                                              test.getParent() != null ? test.getParent() : test)));
+                            }
+                          }
+                        });
+                  });
             });
   }
 
@@ -149,15 +146,14 @@ public class ShowFailedTestsAtEndPlugin extends AbstractPlugin {
           failedTests.stream()
               .sorted(Comparator.comparing(Entry::taskPath).thenComparing(Entry::name))
               .limit(LIMIT)
-              .map(
-                  e ->
-                      String.format(
-                          Locale.ROOT,
-                          "  - %s (%s)\n    Test output: %s\n    Reproduce with: %s\n",
-                          e.name(),
-                          e.taskPath(),
-                          e.testOutput(),
-                          e.reproLine()))
+              .map(e ->
+                  String.format(
+                      Locale.ROOT,
+                      "  - %s (%s)\n    Test output: %s\n    Reproduce with: %s\n",
+                      e.name(),
+                      e.taskPath(),
+                      e.testOutput(),
+                      e.reproLine()))
               .collect(Collectors.joining("\n"));
 
       LOGGER.error(

@@ -48,10 +48,9 @@ public class ApplyVersionsTomlCleanupsPlugin extends AbstractPlugin {
             .withType(VersionCatalogUpdateTask.class)
             .named("versionCatalogUpdateLibs");
 
-    updateTask.configure(
-        task -> {
-          task.setInteractive(true);
-        });
+    updateTask.configure(task -> {
+      task.setInteractive(true);
+    });
 
     project
         .getTasks()

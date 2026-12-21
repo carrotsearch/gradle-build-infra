@@ -70,48 +70,44 @@ public class ShowSlowestTestsAtEndPlugin extends AbstractPlugin {
               project
                   .getTasks()
                   .withType(Test.class)
-                  .configureEach(
-                      task -> {
-                        task.usesService(service);
-                        String taskPath = task.getPath();
-                        task.addTestListener(
-                            new TestListener() {
-                              @Override
-                              public void beforeSuite(TestDescriptor suite) {}
+                  .configureEach(task -> {
+                    task.usesService(service);
+                    String taskPath = task.getPath();
+                    task.addTestListener(
+                        new TestListener() {
+                          @Override
+                          public void beforeSuite(TestDescriptor suite) {}
 
-                              @Override
-                              public void afterSuite(TestDescriptor suite, TestResult result) {
-                                if (TestNames.isClassSuite(suite)) {
-                                  service
-                                      .get()
-                                      .addSuite(
-                                          new Entry(
-                                              simpleName(suite.getClassName())
-                                                  + " ("
-                                                  + taskPath
-                                                  + ")",
-                                              result.getEndTime() - result.getStartTime()));
-                                }
-                              }
+                          @Override
+                          public void afterSuite(TestDescriptor suite, TestResult result) {
+                            if (TestNames.isClassSuite(suite)) {
+                              service
+                                  .get()
+                                  .addSuite(
+                                      new Entry(
+                                          simpleName(suite.getClassName()) + " (" + taskPath + ")",
+                                          result.getEndTime() - result.getStartTime()));
+                            }
+                          }
 
-                              @Override
-                              public void beforeTest(TestDescriptor testDescriptor) {}
+                          @Override
+                          public void beforeTest(TestDescriptor testDescriptor) {}
 
-                              @Override
-                              public void afterTest(TestDescriptor test, TestResult result) {
-                                String name = TestNames.displayName(test);
-                                if (test.getClassName() != null) {
-                                  name = simpleName(test.getClassName()) + "." + name;
-                                }
-                                service
-                                    .get()
-                                    .addTest(
-                                        new Entry(
-                                            name + " (" + taskPath + ")",
-                                            result.getEndTime() - result.getStartTime()));
-                              }
-                            });
-                      });
+                          @Override
+                          public void afterTest(TestDescriptor test, TestResult result) {
+                            String name = TestNames.displayName(test);
+                            if (test.getClassName() != null) {
+                              name = simpleName(test.getClassName()) + "." + name;
+                            }
+                            service
+                                .get()
+                                .addTest(
+                                    new Entry(
+                                        name + " (" + taskPath + ")",
+                                        result.getEndTime() - result.getStartTime()));
+                          }
+                        });
+                  });
             });
   }
 
@@ -144,12 +140,11 @@ public class ShowSlowestTestsAtEndPlugin extends AbstractPlugin {
             SERVICE_NAME,
             TestStatsService.class,
             spec ->
-                spec.parameters(
-                    params -> {
-                      params.getTestsMinTime().set(testsMinTime.get());
-                      params.getSlowestSuites().set(slowestSuites.get());
-                      params.getSuitesMinTime().set(suitesMinTime.get());
-                    }));
+                spec.parameters(params -> {
+                  params.getTestsMinTime().set(testsMinTime.get());
+                  params.getSlowestSuites().set(slowestSuites.get());
+                  params.getSuitesMinTime().set(suitesMinTime.get());
+                }));
   }
 
   private static String simpleName(String className) {

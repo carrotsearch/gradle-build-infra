@@ -172,12 +172,11 @@ public class BuildInfraPlugin extends AbstractPlugin {
         .value(
             rootProject
                 .getProviders()
-                .provider(
-                    () -> {
-                      return System.getProperty("idea.active") != null
-                          || taskNames.contains("idea")
-                          || taskNames.contains("cleanIdea");
-                    }))
+                .provider(() -> {
+                  return System.getProperty("idea.active") != null
+                      || taskNames.contains("idea")
+                      || taskNames.contains("cleanIdea");
+                }))
         .finalizeValueOnRead();
 
     // root-level sub-plugins.
@@ -188,17 +187,16 @@ public class BuildInfraPlugin extends AbstractPlugin {
     }
 
     // sub-plugins applied to all projects.
-    rootProject.allprojects(
-        subproject -> {
-          var pluginContainer = subproject.getPlugins();
-          pluginContainer.apply(BuildOptionsPlugin.class);
-          pluginContainer.apply(BuildOptionGroupsPlugin.class);
-          pluginContainer.apply(ApplyRegisterCommonTasksPlugin.class);
-          for (SubPlugin plugin : enabled) {
-            if (plugin.scope == Scope.ALL_PROJECTS) {
-              pluginContainer.apply(plugin.pluginClass);
-            }
-          }
-        });
+    rootProject.allprojects(subproject -> {
+      var pluginContainer = subproject.getPlugins();
+      pluginContainer.apply(BuildOptionsPlugin.class);
+      pluginContainer.apply(BuildOptionGroupsPlugin.class);
+      pluginContainer.apply(ApplyRegisterCommonTasksPlugin.class);
+      for (SubPlugin plugin : enabled) {
+        if (plugin.scope == Scope.ALL_PROJECTS) {
+          pluginContainer.apply(plugin.pluginClass);
+        }
+      }
+    });
   }
 }

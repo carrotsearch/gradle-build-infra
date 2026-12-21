@@ -118,11 +118,10 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
             PRINT_RANDOMIZATION_SEED_INFO_TASK_NAME,
             Task.class,
             t -> {
-              t.doFirst(
-                  task -> {
-                    task.getLogger()
-                        .lifecycle("Root randomization seed (tests.seed): " + rootSeed.get());
-                  });
+              t.doFirst(task -> {
+                task.getLogger()
+                    .lifecycle("Root randomization seed (tests.seed): " + rootSeed.get());
+              });
             });
   }
 
@@ -131,49 +130,41 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
       project
           .getGradle()
           .getTaskGraph()
-          .whenReady(
-              graph -> {
-                boolean verboseMode =
-                    project.getAllprojects().stream()
-                        .anyMatch(
-                            p -> {
-                              if (p.getPlugins().hasPlugin(BuildOptionsPlugin.class)) {
-                                var buildOptions =
-                                    p.getExtensions().getByType(BuildOptionsExtension.class);
-                                if (buildOptions.hasOption("tests.verbose")) {
-                                  return buildOptions
-                                      .getOption("tests.verbose")
-                                      .asBooleanProvider()
-                                      .get();
-                                }
-                              }
-                              return false;
-                            });
-                if (verboseMode) {
-                  var testTaskPaths =
-                      project.getAllprojects().stream()
-                          .flatMap(
-                              p -> {
-                                var ext =
-                                    p.getExtensions().findByType(TestingProjectExtension.class);
-                                if (ext == null) return java.util.stream.Stream.of();
-                                else return ext.getTestTasks(p).stream();
-                              })
-                          .map(org.gradle.api.DefaultTask::getPath)
-                          .collect(java.util.stream.Collectors.toSet());
+          .whenReady(graph -> {
+            boolean verboseMode =
+                project.getAllprojects().stream()
+                    .anyMatch(p -> {
+                      if (p.getPlugins().hasPlugin(BuildOptionsPlugin.class)) {
+                        var buildOptions = p.getExtensions().getByType(BuildOptionsExtension.class);
+                        if (buildOptions.hasOption("tests.verbose")) {
+                          return buildOptions.getOption("tests.verbose").asBooleanProvider().get();
+                        }
+                      }
+                      return false;
+                    });
+            if (verboseMode) {
+              var testTaskPaths =
+                  project.getAllprojects().stream()
+                      .flatMap(p -> {
+                        var ext = p.getExtensions().findByType(TestingProjectExtension.class);
+                        if (ext == null) return java.util.stream.Stream.of();
+                        else return ext.getTestTasks(p).stream();
+                      })
+                      .map(org.gradle.api.DefaultTask::getPath)
+                      .collect(java.util.stream.Collectors.toSet());
 
-                  var testTasksCount =
-                      graph.getAllTasks().stream()
-                          .filter(t -> testTaskPaths.contains(t.getPath()))
-                          .count();
+              var testTasksCount =
+                  graph.getAllTasks().stream()
+                      .filter(t -> testTaskPaths.contains(t.getPath()))
+                      .count();
 
-                  if (testTasksCount > 1) {
-                    throw new GradleException(
-                        "Run only one test task in verbose mode or pass --max-workers=1 option "
-                            + "to gradle to prevent mangled console output.");
-                  }
-                }
-              });
+              if (testTasksCount > 1) {
+                throw new GradleException(
+                    "Run only one test task in verbose mode or pass --max-workers=1 option "
+                        + "to gradle to prevent mangled console output.");
+              }
+            }
+          });
     }
   }
 
@@ -192,11 +183,9 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
   }
 
   private void configureReproduceLineExtension(TaskCollection<Test> testTasks) {
-    testTasks.configureEach(
-        task -> {
-          task.getExtensions()
-              .create("reproduceLine", ReproduceLineExtension.class, task.getPath());
-        });
+    testTasks.configureEach(task -> {
+      task.getExtensions().create("reproduceLine", ReproduceLineExtension.class, task.getPath());
+    });
   }
 
   /** Configure test options specific to the randomizedtesting package. */
@@ -225,31 +214,30 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
           "tests.seed", "Root randomization seed for randomizedtesting.", rootSeed);
     }
 
-    testTasks.configureEach(
-        task -> {
-          task.dependsOn(printSeedTaskName);
-          task.systemProperty("tests.seed", rootSeed.get());
+    testTasks.configureEach(task -> {
+      task.dependsOn(printSeedTaskName);
+      task.systemProperty("tests.seed", rootSeed.get());
 
-          ReproduceLineExtension reproLineExtension =
-              task.getExtensions().getByType(ReproduceLineExtension.class);
-          reproLineExtension.addGradleProperty("tests.seed", rootSeed.get());
+      ReproduceLineExtension reproLineExtension =
+          task.getExtensions().getByType(ReproduceLineExtension.class);
+      reproLineExtension.addGradleProperty("tests.seed", rootSeed.get());
 
-          for (var optKey :
-              List.of(
-                  "tests.asserts",
-                  "tests.iters",
-                  "tests.timeoutSuite",
-                  "tests.timeout",
-                  "tests.filter")) {
-            BuildOption opt = buildOptions.getOption(optKey);
-            if (opt.isPresent()) {
-              String optName = opt.getName();
-              String value = opt.asStringProvider().get();
-              task.systemProperty(optName, value);
-              reproLineExtension.addBuildOption(opt);
-            }
-          }
-        });
+      for (var optKey :
+          List.of(
+              "tests.asserts",
+              "tests.iters",
+              "tests.timeoutSuite",
+              "tests.timeout",
+              "tests.filter")) {
+        BuildOption opt = buildOptions.getOption(optKey);
+        if (opt.isPresent()) {
+          String optName = opt.getName();
+          String value = opt.asStringProvider().get();
+          task.systemProperty(optName, value);
+          reproLineExtension.addBuildOption(opt);
+        }
+      }
+    });
   }
 
   /** Configure tunable defaults for all Test tasks. */
@@ -291,83 +279,79 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
             "Temporary directory for test JVMs (build-dir relative).",
             project.provider(() -> buildDirRelative(project, "test-tmp").toString()));
 
-    testTasks.configureEach(
-        task -> {
-          var projectDir = project.getLayout().getProjectDirectory();
+    testTasks.configureEach(task -> {
+      var projectDir = project.getLayout().getProjectDirectory();
 
-          var reproLineExtension = task.getExtensions().getByType(ReproduceLineExtension.class);
+      var reproLineExtension = task.getExtensions().getByType(ReproduceLineExtension.class);
 
-          // do not fail immediately.
-          task.getFilter().setFailOnNoMatchingTests(false);
+      // do not fail immediately.
+      task.getFilter().setFailOnNoMatchingTests(false);
 
-          DirectoryProperty cwdDir = project.getObjects().directoryProperty();
-          cwdDir.set(projectDir.dir(cwdDirOption));
-          task.setWorkingDir(cwdDir);
-          task.doFirst(
-              t -> {
-                try {
-                  Files.createDirectories(cwdDir.get().getAsFile().toPath());
-                } catch (IOException e) {
-                  throw new UncheckedIOException(e);
-                }
-              });
+      DirectoryProperty cwdDir = project.getObjects().directoryProperty();
+      cwdDir.set(projectDir.dir(cwdDirOption));
+      task.setWorkingDir(cwdDir);
+      task.doFirst(t -> {
+        try {
+          Files.createDirectories(cwdDir.get().getAsFile().toPath());
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
+      });
 
-          DirectoryProperty tmpDir = project.getObjects().directoryProperty();
-          tmpDir.set(projectDir.dir(tmpDirOption));
-          task.systemProperty("java.io.tmpdir", tmpDir.get().getAsFile().getAbsolutePath());
-          task.doFirst(
-              t -> {
-                try {
-                  Files.createDirectories(tmpDir.get().getAsFile().toPath());
-                } catch (IOException e) {
-                  throw new UncheckedIOException(e);
-                }
-              });
+      DirectoryProperty tmpDir = project.getObjects().directoryProperty();
+      tmpDir.set(projectDir.dir(tmpDirOption));
+      task.systemProperty("java.io.tmpdir", tmpDir.get().getAsFile().getAbsolutePath());
+      task.doFirst(t -> {
+        try {
+          Files.createDirectories(tmpDir.get().getAsFile().toPath());
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
+      });
 
-          if (rerunOption.isPresent() && rerunOption.get()) {
-            task.getOutputs()
-                .upToDateWhen(
-                    t -> {
-                      return false;
-                    });
-          }
+      if (rerunOption.isPresent() && rerunOption.get()) {
+        task.getOutputs()
+            .upToDateWhen(t -> {
+              return false;
+            });
+      }
 
-          if (jvmArgsOption.isPresent()) {
-            String jvmArgs = jvmArgsOption.get();
-            reproLineExtension.addGradleProperty("tests.jvmargs", jvmArgs);
+      if (jvmArgsOption.isPresent()) {
+        String jvmArgs = jvmArgsOption.get();
+        reproLineExtension.addGradleProperty("tests.jvmargs", jvmArgs);
 
-            task.getJvmArgumentProviders()
-                .add(
-                    new CommandLineArgumentProvider() {
-                      @Override
-                      public Iterable<String> asArguments() {
-                        return Arrays.asList(Commandline.translateCommandline(jvmArgs));
-                      }
-                    });
-          }
+        task.getJvmArgumentProviders()
+            .add(
+                new CommandLineArgumentProvider() {
+                  @Override
+                  public Iterable<String> asArguments() {
+                    return Arrays.asList(Commandline.translateCommandline(jvmArgs));
+                  }
+                });
+      }
 
-          if (minHeapOption.isPresent()) {
-            task.setMinHeapSize(minHeapOption.get());
-          }
-          if (maxHeapOption.isPresent()) {
-            task.setMaxHeapSize(maxHeapOption.get());
-          }
+      if (minHeapOption.isPresent()) {
+        task.setMinHeapSize(minHeapOption.get());
+      }
+      if (maxHeapOption.isPresent()) {
+        task.setMaxHeapSize(maxHeapOption.get());
+      }
 
-          boolean verboseMode = verboseOption.get();
+      boolean verboseMode = verboseOption.get();
 
-          // set the maximum number of parallel forks.
-          if (verboseMode || jvmsOption.isPresent()) {
-            int forks = jvmsOption.getOrElse(1);
-            if (verboseMode && forks > 1) {
-              task.getLogger().info("${task.path}.maxParallelForks forced to 1 in verbose mode.");
-              forks = 1;
-            }
-            task.setMaxParallelForks(forks);
-          }
+      // set the maximum number of parallel forks.
+      if (verboseMode || jvmsOption.isPresent()) {
+        int forks = jvmsOption.getOrElse(1);
+        if (verboseMode && forks > 1) {
+          task.getLogger().info("${task.path}.maxParallelForks forced to 1 in verbose mode.");
+          forks = 1;
+        }
+        task.setMaxParallelForks(forks);
+      }
 
-          // install stdout/stderr handlers.
-          installOutputHandlers(task, getFilesystemOps(), verboseMode, echoOutputOnError.get());
-        });
+      // install stdout/stderr handlers.
+      installOutputHandlers(task, getFilesystemOps(), verboseMode, echoOutputOnError.get());
+    });
   }
 
   private static @NotNull Path buildDirRelative(Project project, String dir) {
@@ -416,13 +400,11 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
         .getOutputsDir()
         .set(testOutputsDir.toFile());
 
-    task.doFirst(
-        (t) -> {
-          filesystemOps.delete(
-              spec -> {
-                spec.delete(testOutputsDir.toFile());
-              });
-        });
+    task.doFirst(t -> {
+      filesystemOps.delete(spec -> {
+        spec.delete(testOutputsDir.toFile());
+      });
+    });
 
     DefaultTestLogging logging = new DefaultTestLogging();
     logging.events(TestLogEvent.FAILED);
@@ -467,12 +449,10 @@ public abstract class TestingEnvPlugin extends AbstractPlugin {
       BuildOptionsExtension buildOptions, TaskCollection<Test> testTasks) {
     var htmlReportsOption =
         buildOptions.addBooleanOption("tests.htmlReports", "Enable HTML report generation.", false);
-    testTasks.configureEach(
-        task -> {
-          task.reports(
-              reports -> {
-                reports.getHtml().getRequired().set(htmlReportsOption);
-              });
-        });
+    testTasks.configureEach(task -> {
+      task.reports(reports -> {
+        reports.getHtml().getRequired().set(htmlReportsOption);
+      });
+    });
   }
 }
