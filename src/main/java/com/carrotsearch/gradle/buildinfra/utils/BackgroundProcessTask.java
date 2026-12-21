@@ -148,15 +148,14 @@ public abstract class BackgroundProcessTask extends DefaultTask {
             "${name}#stop",
             spec -> {
               spec.onlyIf(task -> self.forkedProcess != null);
-              spec.doFirst(
-                  (task) -> {
-                    task.getLogger().info("Terminating: {}", getExecutable().get());
-                    try {
-                      self.forkedProcess.close();
-                    } catch (IOException e) {
-                      throw new GradleException("Problems stopping background task.", e);
-                    }
-                  });
+              spec.doFirst(task -> {
+                task.getLogger().info("Terminating: {}", getExecutable().get());
+                try {
+                  self.forkedProcess.close();
+                } catch (IOException e) {
+                  throw new GradleException("Problems stopping background task.", e);
+                }
+              });
             });
   }
 }

@@ -18,19 +18,16 @@ public class ApplyReproducibleBuildsPlugin extends AbstractPlugin {
     project
         .getTasks()
         .withType(AbstractArchiveTask.class)
-        .configureEach(
-            task -> {
-              task.setPreserveFileTimestamps(false);
-              task.setReproducibleFileOrder(true);
-              task.setDuplicatesStrategy(DuplicatesStrategy.FAIL);
-              task.dirPermissions(
-                  perm -> {
-                    perm.unix(0755);
-                  });
-              task.filePermissions(
-                  perm -> {
-                    perm.unix(0644);
-                  });
-            });
+        .configureEach(task -> {
+          task.setPreserveFileTimestamps(false);
+          task.setReproducibleFileOrder(true);
+          task.setDuplicatesStrategy(DuplicatesStrategy.FAIL);
+          task.dirPermissions(perm -> {
+            perm.unix(0755);
+          });
+          task.filePermissions(perm -> {
+            perm.unix(0644);
+          });
+        });
   }
 }

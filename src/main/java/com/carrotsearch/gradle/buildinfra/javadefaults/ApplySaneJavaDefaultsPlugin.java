@@ -33,17 +33,15 @@ public class ApplySaneJavaDefaultsPlugin extends AbstractPlugin {
     project
         .getTasks()
         .withType(JavaCompile.class)
-        .configureEach(
-            task -> {
-              task.getOptions().setEncoding("UTF-8");
-            });
+        .configureEach(task -> {
+          task.getOptions().setEncoding("UTF-8");
+        });
     project
         .getTasks()
         .withType(Javadoc.class)
-        .configureEach(
-            task -> {
-              task.getOptions().setEncoding("UTF-8");
-            });
+        .configureEach(task -> {
+          task.getOptions().setEncoding("UTF-8");
+        });
   }
 
   private void configureMinJavaVersion(Project project) {

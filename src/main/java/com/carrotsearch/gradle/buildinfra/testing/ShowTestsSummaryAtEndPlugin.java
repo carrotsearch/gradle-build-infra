@@ -41,36 +41,34 @@ public class ShowTestsSummaryAtEndPlugin extends AbstractPlugin {
               project
                   .getTasks()
                   .withType(Test.class)
-                  .configureEach(
-                      task -> {
-                        task.usesService(service);
-                        task.addTestListener(
-                            new TestListener() {
-                              @Override
-                              public void beforeSuite(TestDescriptor suite) {}
+                  .configureEach(task -> {
+                    task.usesService(service);
+                    task.addTestListener(
+                        new TestListener() {
+                          @Override
+                          public void beforeSuite(TestDescriptor suite) {}
 
-                              @Override
-                              public void afterSuite(TestDescriptor suite, TestResult result) {
-                                // The root suite carries the totals for the whole task.
-                                if (suite.getParent() == null) {
-                                  service
-                                      .get()
-                                      .addTaskResult(
-                                          new TaskResult(
-                                              result.getTestCount(),
-                                              result.getFailedTestCount(),
-                                              result.getSkippedTestCount()));
-                                }
-                              }
+                          @Override
+                          public void afterSuite(TestDescriptor suite, TestResult result) {
+                            // The root suite carries the totals for the whole task.
+                            if (suite.getParent() == null) {
+                              service
+                                  .get()
+                                  .addTaskResult(
+                                      new TaskResult(
+                                          result.getTestCount(),
+                                          result.getFailedTestCount(),
+                                          result.getSkippedTestCount()));
+                            }
+                          }
 
-                              @Override
-                              public void beforeTest(TestDescriptor testDescriptor) {}
+                          @Override
+                          public void beforeTest(TestDescriptor testDescriptor) {}
 
-                              @Override
-                              public void afterTest(
-                                  TestDescriptor testDescriptor, TestResult result) {}
-                            });
-                      });
+                          @Override
+                          public void afterTest(TestDescriptor testDescriptor, TestResult result) {}
+                        });
+                  });
             });
   }
 

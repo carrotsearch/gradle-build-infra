@@ -144,14 +144,13 @@ public class MavenCentralPublishingPlugin extends AbstractPlugin {
               // gradle versions generate).
               var bundleChecksums = ext.getBundleChecksums();
               task.getInputs().property("bundleChecksums", bundleChecksums);
-              task.exclude(
-                  element -> {
-                    String name = element.getName();
-                    String extension = name.substring(name.lastIndexOf('.') + 1);
-                    return CHECKSUM_TYPES.contains(extension)
-                        && (name.endsWith(".asc." + extension)
-                            || !bundleChecksums.get().contains(extension));
-                  });
+              task.exclude(element -> {
+                String name = element.getName();
+                String extension = name.substring(name.lastIndexOf('.') + 1);
+                return CHECKSUM_TYPES.contains(extension)
+                    && (name.endsWith(".asc." + extension)
+                        || !bundleChecksums.get().contains(extension));
+              });
             });
 
     var uploadBundle =
@@ -191,16 +190,14 @@ public class MavenCentralPublishingPlugin extends AbstractPlugin {
         });
 
     ext.getProjects()
-        .all(
-            projectPath -> {
-              Project project = rootProject.project(projectPath);
-              publishLocalTasks.add(
-                  taskPath(project, "publishAllPublicationsTo" + BUNDLE_REPOSITORY + "Repository"));
-              publishSnapshotTasks.add(
-                  taskPath(
-                      project, "publishAllPublicationsTo" + SNAPSHOTS_REPOSITORY + "Repository"));
-              configurePublishedProject(project, ext, bundleRepositoryDir, snapshotBuild);
-            });
+        .all(projectPath -> {
+          Project project = rootProject.project(projectPath);
+          publishLocalTasks.add(
+              taskPath(project, "publishAllPublicationsTo" + BUNDLE_REPOSITORY + "Repository"));
+          publishSnapshotTasks.add(
+              taskPath(project, "publishAllPublicationsTo" + SNAPSHOTS_REPOSITORY + "Repository"));
+          configurePublishedProject(project, ext, bundleRepositoryDir, snapshotBuild);
+        });
   }
 
   private void configurePublishedProject(
@@ -217,11 +214,10 @@ public class MavenCentralPublishingPlugin extends AbstractPlugin {
 
     publishing
         .getRepositories()
-        .maven(
-            repo -> {
-              repo.setName(BUNDLE_REPOSITORY);
-              repo.setUrl(bundleRepositoryDir);
-            });
+        .maven(repo -> {
+          repo.setName(BUNDLE_REPOSITORY);
+          repo.setUrl(bundleRepositoryDir);
+        });
 
     // The bundle must only contain what this build has published.
     String cleanLocal = ":" + TASK_CLEAN_LOCAL;
@@ -258,18 +254,16 @@ public class MavenCentralPublishingPlugin extends AbstractPlugin {
 
           publishing
               .getRepositories()
-              .maven(
-                  repo -> {
-                    repo.setName(SNAPSHOTS_REPOSITORY);
-                    repo.setUrl(ext.getSnapshotsUrl().get());
-                    if (ext.getUsername().isPresent() && ext.getPassword().isPresent()) {
-                      repo.credentials(
-                          credentials -> {
-                            credentials.setUsername(ext.getUsername().get());
-                            credentials.setPassword(ext.getPassword().get());
-                          });
-                    }
+              .maven(repo -> {
+                repo.setName(SNAPSHOTS_REPOSITORY);
+                repo.setUrl(ext.getSnapshotsUrl().get());
+                if (ext.getUsername().isPresent() && ext.getPassword().isPresent()) {
+                  repo.credentials(credentials -> {
+                    credentials.setUsername(ext.getUsername().get());
+                    credentials.setPassword(ext.getPassword().get());
                   });
+                }
+              });
 
           signing.setRequired(!snapshot);
           var providers = project.getProviders();
@@ -290,27 +284,25 @@ public class MavenCentralPublishingPlugin extends AbstractPlugin {
           publishing
               .getPublications()
               .withType(MavenPublication.class)
-              .all(
-                  publication -> {
-                    if (publication.getName().equals(PUBLICATION)) {
-                      publication.setArtifactId(
-                          project
-                              .getExtensions()
-                              .getByType(BasePluginExtension.class)
-                              .getArchivesName()
-                              .get());
-                    }
+              .all(publication -> {
+                if (publication.getName().equals(PUBLICATION)) {
+                  publication.setArtifactId(
+                      project
+                          .getExtensions()
+                          .getByType(BasePluginExtension.class)
+                          .getArchivesName()
+                          .get());
+                }
 
-                    publication.pom(
-                        pom -> {
-                          pom.getName().convention(project.getName());
-                          pom.getDescription().convention(project.getDescription());
-                          ext.getPomActions().forEach(action -> action.execute(pom));
-                          ext.projectSpec(project.getPath())
-                              .getPomActions()
-                              .forEach(action -> action.execute(pom));
-                        });
-                  });
+                publication.pom(pom -> {
+                  pom.getName().convention(project.getName());
+                  pom.getDescription().convention(project.getDescription());
+                  ext.getPomActions().forEach(action -> action.execute(pom));
+                  ext.projectSpec(project.getPath())
+                      .getPomActions()
+                      .forEach(action -> action.execute(pom));
+                });
+              });
         });
   }
 

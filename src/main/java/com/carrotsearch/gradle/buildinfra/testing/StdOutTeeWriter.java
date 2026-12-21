@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.io.Writer;
 
-@SuppressForbidden()
+@SuppressForbidden
 class StdOutTeeWriter extends Writer {
   private final Writer delegate;
   private final PrintStream out = System.out;

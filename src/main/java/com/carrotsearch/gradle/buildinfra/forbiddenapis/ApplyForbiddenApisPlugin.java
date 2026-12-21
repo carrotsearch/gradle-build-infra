@@ -79,77 +79,67 @@ public class ApplyForbiddenApisPlugin extends AbstractPlugin {
     project
         .getTasks()
         .named("check")
-        .configure(
-            task -> {
-              task.dependsOn(allCheckForbiddenTasks);
-            });
-
-    allCheckForbiddenTasks.configureEach(
-        task -> {
-          task.getSuppressAnnotations().add("**.SuppressForbidden");
-
-          task.getBundledSignatures()
-              .addAll(Set.of("jdk-unsafe", "jdk-deprecated", "jdk-internal", "jdk-non-portable"));
-
-          switch (task.getName()) {
-            case "forbiddenApisMain":
-              task.getBundledSignatures().add("jdk-system-out");
-              break;
-            case "forbiddenApisTest":
-              break;
-          }
-
-          if (!task.getName().startsWith("forbiddenApis")) {
-            throw reportError(
-                "forbidden-apis-task-awkwardly-named",
-                "Expect all forbidden-apis task to be named forbiddenApisXYZ,"
-                    + "where XYZ is the sourceSet's compile classpath configuration to inspect: "
-                    + task.getName());
-          }
-
-          // Figure out the source set and configuration name.
-          var sourceSetName = task.getName().replaceAll("forbiddenApis", "");
-          sourceSetName =
-              sourceSetName.substring(0, 1).toLowerCase(Locale.ROOT) + sourceSetName.substring(1);
-
-          var compileConfiguration =
-              sourceSets.named(sourceSetName).get().getCompileClasspathConfigurationName();
-
-          // Figure out the dependencies.
-
-          var signatureFiles =
-              project
-                  .getConfigurations()
-                  .named(compileConfiguration)
-                  .flatMap(conf -> conf.getIncoming().getResolutionResult().getRootComponent())
-                  .map(
-                      graphRoot -> {
-                        return collectAllResolved(graphRoot).stream()
-                            .map(
-                                rulesFile ->
-                                    forbiddenApisDir
-                                        .getAsFile()
-                                        .get()
-                                        .toPath()
-                                        .resolve(rulesFile)
-                                        .toFile())
-                            .filter(
-                                file -> {
-                                  var exists = Files.exists(file.toPath());
-                                  task.getLogger()
-                                      .info(
-                                          "Forbidden APIs signature file: {}{}",
-                                          file.toPath(),
-                                          exists ? " (exists)" : " (does not exist)");
-                                  return exists;
-                                })
-                            .toList();
-                      });
-
-          var inputs = project.getLayout().getProjectDirectory().files(signatureFiles);
-          task.getInputs().files(inputs);
-          task.setSignaturesFiles(task.getSignaturesFiles().plus(inputs));
+        .configure(task -> {
+          task.dependsOn(allCheckForbiddenTasks);
         });
+
+    allCheckForbiddenTasks.configureEach(task -> {
+      task.getSuppressAnnotations().add("**.SuppressForbidden");
+
+      task.getBundledSignatures()
+          .addAll(Set.of("jdk-unsafe", "jdk-deprecated", "jdk-internal", "jdk-non-portable"));
+
+      switch (task.getName()) {
+        case "forbiddenApisMain":
+          task.getBundledSignatures().add("jdk-system-out");
+          break;
+        case "forbiddenApisTest":
+          break;
+      }
+
+      if (!task.getName().startsWith("forbiddenApis")) {
+        throw reportError(
+            "forbidden-apis-task-awkwardly-named",
+            "Expect all forbidden-apis task to be named forbiddenApisXYZ,"
+                + "where XYZ is the sourceSet's compile classpath configuration to inspect: "
+                + task.getName());
+      }
+
+      // Figure out the source set and configuration name.
+      var sourceSetName = task.getName().replaceAll("forbiddenApis", "");
+      sourceSetName =
+          sourceSetName.substring(0, 1).toLowerCase(Locale.ROOT) + sourceSetName.substring(1);
+
+      var compileConfiguration =
+          sourceSets.named(sourceSetName).get().getCompileClasspathConfigurationName();
+
+      // Figure out the dependencies.
+
+      var signatureFiles =
+          project
+              .getConfigurations()
+              .named(compileConfiguration)
+              .flatMap(conf -> conf.getIncoming().getResolutionResult().getRootComponent())
+              .map(graphRoot -> {
+                return collectAllResolved(graphRoot).stream()
+                    .map(rulesFile ->
+                        forbiddenApisDir.getAsFile().get().toPath().resolve(rulesFile).toFile())
+                    .filter(file -> {
+                      var exists = Files.exists(file.toPath());
+                      task.getLogger()
+                          .info(
+                              "Forbidden APIs signature file: {}{}",
+                              file.toPath(),
+                              exists ? " (exists)" : " (does not exist)");
+                      return exists;
+                    })
+                    .toList();
+              });
+
+      var inputs = project.getLayout().getProjectDirectory().files(signatureFiles);
+      task.getInputs().files(inputs);
+      task.setSignaturesFiles(task.getSignaturesFiles().plus(inputs));
+    });
   }
 
   private List<String> collectAllResolved(ResolvedComponentResult graphRoot) {
@@ -170,11 +160,10 @@ public class ApplyForbiddenApisPlugin extends AbstractPlugin {
     }
 
     return allResolved.stream()
-        .map(
-            dep -> {
-              var moduleVersion = dep.getSelected().getModuleVersion();
-              return moduleVersion.getGroup() + "-" + moduleVersion.getName() + ".txt";
-            })
+        .map(dep -> {
+          var moduleVersion = dep.getSelected().getModuleVersion();
+          return moduleVersion.getGroup() + "-" + moduleVersion.getName() + ".txt";
+        })
         .sorted()
         .toList();
   }

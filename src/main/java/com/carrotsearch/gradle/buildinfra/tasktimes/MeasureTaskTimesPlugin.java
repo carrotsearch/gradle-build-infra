@@ -119,13 +119,12 @@ public class MeasureTaskTimesPlugin extends AbstractPlugin {
                 "taskTimesService",
                 TaskTimesService.class,
                 service -> {
-                  service.parameters(
-                      params -> {
-                        params.getAggregateByName().set(aggregateOption.get());
-                        params.getLimit().set(taskCountLimitOption.get());
-                        params.getMinTimeMillis().set(minTimeOption.get());
-                        params.getTimeFormat().set(timeFormat);
-                      });
+                  service.parameters(params -> {
+                    params.getAggregateByName().set(aggregateOption.get());
+                    params.getLimit().set(taskCountLimitOption.get());
+                    params.getMinTimeMillis().set(minTimeOption.get());
+                    params.getTimeFormat().set(timeFormat);
+                  });
                 });
 
     listenerRegistry.onTaskCompletion(taskTimesService);

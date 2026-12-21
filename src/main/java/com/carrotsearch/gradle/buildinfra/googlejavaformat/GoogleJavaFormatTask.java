@@ -131,10 +131,9 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
   public void run(InputChanges inputChanges) throws IOException {
     List<File> sourceFiles =
         StreamSupport.stream(inputChanges.getFileChanges(getSourceFiles()).spliterator(), false)
-            .filter(
-                change ->
-                    change.getFileType() == FileType.FILE
-                        && change.getChangeType() != ChangeType.REMOVED)
+            .filter(change ->
+                change.getFileType() == FileType.FILE
+                    && change.getChangeType() != ChangeType.REMOVED)
             .map(FileChange::getFile)
             .sorted()
             .toList();
@@ -175,19 +174,15 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
       throws IOException {
     WorkQueue workQueue =
         getWorkerExecutor()
-            .processIsolation(
-                spec -> {
-                  spec.getClasspath().from(getFormatterClasspath());
-                  spec.forkOptions(
-                      options -> {
-                        for (String pkg : JDK_COMPILER_EXPORTS) {
-                          options.jvmArgs(
-                              "--add-exports=jdk.compiler/com.sun.tools.javac."
-                                  + pkg
-                                  + "=ALL-UNNAMED");
-                        }
-                      });
-                });
+            .processIsolation(spec -> {
+              spec.getClasspath().from(getFormatterClasspath());
+              spec.forkOptions(options -> {
+                for (String pkg : JDK_COMPILER_EXPORTS) {
+                  options.jvmArgs(
+                      "--add-exports=jdk.compiler/com.sun.tools.javac." + pkg + "=ALL-UNNAMED");
+                }
+              });
+            });
 
     List<File> resultFiles = new ArrayList<>();
     for (int from = 0; from < sourceFiles.size(); from += BATCH_SIZE) {
@@ -331,9 +326,8 @@ public abstract class GoogleJavaFormatTask extends DefaultTask {
       throws IOException {
     if (getFileStateCache().isPresent()) {
       Map<String, Object> files = new TreeMap<>();
-      fileStates.forEach(
-          (path, state) ->
-              files.put(path, Map.of("size", state.size(), "lastUpdate", state.lastUpdate())));
+      fileStates.forEach((path, state) ->
+          files.put(path, Map.of("size", state.size(), "lastUpdate", state.lastUpdate())));
 
       Map<String, Object> root = new LinkedHashMap<>();
       root.put("formatter", stateKey);
