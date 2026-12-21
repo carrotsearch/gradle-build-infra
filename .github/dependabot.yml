@@ -27,5 +27,9 @@ updates:
     groups:
       java:
         patterns: ["*"]
+    ignore:
+      # JGit 8 requires Java 25; this project's minJava is 21.
+      - dependency-name: "org.eclipse.jgit:org.eclipse.jgit"
+        update-types: ["version-update:semver-major"]
     cooldown:
       default-days: 7
